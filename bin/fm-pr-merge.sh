@@ -1943,6 +1943,8 @@ case "$PROVIDER" in
         exit 1
       fi
       github_update_behind_branch || exit 1
+      # The update waits and re-reads the pull request, so gate the base it read last.
+      require_merge_passphrase "$FM_PR_GITHUB_BASE" || exit 1
     fi
     merge_status=0
     merge_output=$(gh pr merge "$PR_NUMBER" --repo "$PR_OWNER/$PR_REPO" \

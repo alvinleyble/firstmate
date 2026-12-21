@@ -5698,6 +5698,41 @@ test_passphrase_gate_refuses_a_malformed_file() {
   pass "fm-pr-merge refuses every merge while config/merge-passphrases is malformed or ambiguous"
 }
 
+test_passphrase_gate_rechecks_the_base_after_a_branch_update() {
+  local case_dir rc scenario new_head
+  new_head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  for scenario in ungated-to-gated same-gated-base; do
+    case_dir=$(passphrase_github_case "passphrase-update-$scenario" main)
+    write_passphrases "$case_dir" "* main $PASS_WORD_A"
+    jq --arg head "$new_head" '.mergeStateStatus = "CLEAN" | .headRefOid = $head' \
+      "$case_dir/github-view.json" > "$case_dir/github-view-after-update.json"
+    [ "$scenario" != ungated-to-gated ] || set_github_base "$case_dir" dev
+    jq '.mergeStateStatus = "BEHIND"' "$case_dir/github-view.json" > "$case_dir/view.tmp"
+    mv "$case_dir/view.tmp" "$case_dir/github-view.json"
+    printf '%s\n' "$new_head" > "$case_dir/github-head-after-update"
+    if [ "$scenario" = ungated-to-gated ]; then
+      set +e
+      run_pr_merge "$case_dir" task-x1 https://github.com/example/repo/pull/99 --update-branch \
+        > "$case_dir/stdout" 2> "$case_dir/stderr"
+      rc=$?
+      set -e
+      expect_code 1 "$rc" "passphrase-update-$scenario: a base that became gated must refuse"
+      assert_grep '/pulls/99/update-branch' "$case_dir/gh.log" \
+        "passphrase-update-$scenario: the branch update never ran, so the recheck was not exercised"
+      assert_grep "merging into 'main' requires the captain's passphrase" "$case_dir/stderr" \
+        "passphrase-update-$scenario: the refusal did not name the new base"
+      assert_no_grep 'pr merge' "$case_dir/gh.log" "passphrase-update-$scenario: merged into the gated base"
+      assert_no_passphrase_leak "$case_dir" "passphrase-update-$scenario"
+    else
+      run_pr_merge "$case_dir" task-x1 https://github.com/example/repo/pull/99 --update-branch \
+        --passphrase "$PASS_WORD_A" > "$case_dir/stdout" 2> "$case_dir/stderr" \
+        || fail "passphrase-update-$scenario: the matching word should merge: $(cat "$case_dir/stderr")"
+      assert_logged_gh_merge "$case_dir" 99 example/repo --squash
+    fi
+  done
+  pass "fm-pr-merge checks the passphrase again for the base read after a branch update"
+}
+
 test_passphrase_gate_applies_to_gitlab_target_branch() {
   local case_dir rc
   case_dir=$(make_gitlab_case passphrase-gitlab target=staging)
@@ -5787,6 +5822,7 @@ test_passphrase_gate_refuses_missing_and_wrong_words
 test_passphrase_gate_accepts_the_matching_word
 test_passphrase_gate_scopes_by_base_and_repository
 test_passphrase_gate_refuses_a_malformed_file
+test_passphrase_gate_rechecks_the_base_after_a_branch_update
 test_passphrase_gate_applies_to_gitlab_target_branch
 test_passphrase_gate_applies_to_forgejo_base_branch
 test_required_check_that_never_reported_refuses
