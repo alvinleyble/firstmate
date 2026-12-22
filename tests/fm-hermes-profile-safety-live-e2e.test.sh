@@ -11,8 +11,8 @@ set -u
 fm_live_gate opt-in FM_HERMES_PROFILE_SAFETY_LIVE hermes tmux python3
 : "${FM_HERMES_PYTHON:?provide the installed Hermes Python environment}"
 HERMES_BIN=$(command -v hermes)
-LAB=$(mktemp -d "${TMPDIR:-/tmp}/hm-safety.XXXXXX")
-LAB=$(cd "$LAB" && pwd -P)
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/hm-safety.XXXXXX") || exit 1
+LAB=$(cd "$LAB" && pwd -P) || exit 1
 cleanup() { rm -rf "$LAB"; }
 trap cleanup EXIT
 mkdir -p "$LAB/profiles/worker" "$LAB/work"

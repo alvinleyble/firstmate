@@ -24,8 +24,8 @@ if [ ! -r "$AUTH" ]; then
   printf 'skip: live: %s has no file credentials to copy into the isolated home\n' "$VERSION"
   exit 0
 fi
-LAB=$(mktemp -d "${TMPDIR:-/tmp}/cc.XXXXXX")
-LAB=$(cd "$LAB" && pwd -P)
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/cc.XXXXXX") || exit 1
+LAB=$(cd "$LAB" && pwd -P) || exit 1
 # Unix-domain socket paths have a small OS byte limit. Keep the socket name
 # relative when the isolated lab is under this checkout's working directory.
 SOCKET="$LAB/tmux.sock"

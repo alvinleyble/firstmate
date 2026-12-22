@@ -15,8 +15,8 @@ CORTEX_BIN=$(command -v cortex)
 REAL_TMUX=$(command -v tmux)
 VERSION="cortex $(cortex --version 2>/dev/null | head -1)"
 TRUST_FILE="$HOME/.snowflake/cortex/cortex.json"
-LAB=$(mktemp -d "${TMPDIR:-/tmp}/cx.XXXXXX")
-LAB=$(cd "$LAB" && pwd -P)
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/cx.XXXXXX") || exit 1
+LAB=$(cd "$LAB" && pwd -P) || exit 1
 # Unix-domain socket paths have a small OS byte limit. Keep the socket name
 # relative when the isolated lab is under this checkout's working directory.
 SOCKET="$LAB/tmux.sock"

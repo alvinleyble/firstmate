@@ -34,8 +34,8 @@ REAL_PATH=$PATH
 AB_VERSION=$(ABACUS_AUTO_UPDATE=off abacusai --version 2>/dev/null | sed -n 's/^Abacus\.AI CLI version //p' | head -n 1)
 VERSION="abacusai ${AB_VERSION:-of unknown version} on $BACKEND"
 TRUST_FILE="$HOME/.abacusai/trusted-workspaces.json"
-LAB=$(mktemp -d "${TMPDIR:-/tmp}/ab.XXXXXX")
-LAB=$(cd "$LAB" && pwd -P)
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/ab.XXXXXX") || exit 1
+LAB=$(cd "$LAB" && pwd -P) || exit 1
 LAB_SESSION=
 LAB_PROVISIONED=0
 REAL_TMUX=

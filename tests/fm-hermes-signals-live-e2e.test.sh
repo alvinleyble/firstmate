@@ -12,8 +12,8 @@ PROFILE=${FM_HERMES_LIVE_PROFILE:-worker}
 HERMES_BIN=$(command -v hermes)
 REAL_TMUX=$(command -v tmux)
 VERSION="hermes $($HERMES_BIN --version 2>/dev/null | head -1)"
-LAB=$(mktemp -d "${TMPDIR:-/tmp}/hm.XXXXXX")
-LAB=$(cd "$LAB" && pwd -P)
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/hm.XXXXXX") || exit 1
+LAB=$(cd "$LAB" && pwd -P) || exit 1
 SOCKET="$LAB/tmux.sock"
 cleanup() {
   "$REAL_TMUX" -S "$SOCKET" kill-server >/dev/null 2>&1 || true
