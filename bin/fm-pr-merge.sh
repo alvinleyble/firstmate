@@ -16,6 +16,7 @@
 #   fm-pr-merge.sh <task-id> <pr-url> [--attended-override] [--update-branch]
 #     [--expected-head <full-sha>]
 #     [--allow-red <check>] [--allow-missing <check>] [--allow-no-pipeline]
+#     [--passphrase <word>]
 #     [-- <forge merge flags>]
 #   fm-pr-merge.sh -h | --help
 #
