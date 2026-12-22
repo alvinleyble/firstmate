@@ -1,0 +1,92 @@
+$ fm-pr-check.sh rl-t1 https://github.com/lab/demo/pull/7
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+armed: state/rl-t1.check.sh
+--- meta before relaunch
+window=primary:fm-rl-t1
+endpoint_task_id=rl-t1
+worktree=/tmp/nmrun/rl/pool/.treehouse/demo-85320f/1/demo
+project=/tmp/nmrun/rl/projects/demo
+harness=claude
+approval_mode=bypass
+kind=ship
+mode=direct-PR
+yolo=off
+branch=fm/rl-t1
+tasktmp=/tmp/fm-rl-t1
+model=haiku
+effort=default
+busy_gen=g1797909150.2945550.25588
+spawn_gen=s1797909150.2934136.9136
+control_relaunch_tx=2916897.20261222T031224Z.11378
+pr=https://github.com/lab/demo/pull/7
+pr_head=24450348827a8f9f52a5364b54be316ed0b510c8
+
+$ fm-control.sh rl-t1 relaunch --note ...
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmrun/rl
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmrun/rl
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+notice: rl-t1 ships mode=direct-PR while the standing posture for demo is no-mistakes - less rigor than the captain's standing posture; proceed only on a current explicit captain instruction or an intake judgment you can state
+relaunched rl-t1 harness=claude from=claude model=haiku effort=default backend=tmux endpoint=primary:fm-rl-t1 worktree=/tmp/nmrun/rl/pool/.treehouse/demo-85320f/1/demo
+rc=0
+--- meta after relaunch
+window=primary:fm-rl-t1
+endpoint_task_id=rl-t1
+worktree=/tmp/nmrun/rl/pool/.treehouse/demo-85320f/1/demo
+project=/tmp/nmrun/rl/projects/demo
+harness=claude
+approval_mode=bypass
+kind=ship
+mode=direct-PR
+yolo=off
+branch=fm/rl-t1
+tasktmp=/tmp/fm-rl-t1
+model=haiku
+effort=default
+busy_gen=g1797909204.3057932.368
+spawn_gen=s1797909204.3042676.6685
+control_relaunch_tx=3025427.20261222T031316Z.20292
+pr=https://github.com/lab/demo/pull/7
+pr_head=24450348827a8f9f52a5364b54be316ed0b510c8
+
+--- watcher, PR still open (12s, check interval 1s)
+check: /tmp/nmrun/rl/state/contributions.check.sh: contributions: observation unavailable for https://github.com/lab/demo/pull/7 - core read exited 1 with 19s of budget left: gh: Not Found (HTTP 404)
+forge reads: 1
+--- PR 7 merged on the forge; watcher again
+check: rearm-resurface
+--- queue
+1797909240	1	check	/tmp/nmrun/rl/state/contributions.check.sh	check: /tmp/nmrun/rl/state/contributions.check.sh: contributions: observation unavailable for https://github.com/lab/demo/pull/7 - core read exited 1 with 19s of budget left: gh: Not Found (HTTP 404)
+contributions-poll.json
+contributions.check-trust
+contributions.check.sh
+home-summary.json
+operational-inbox
+rl-t1.busy-gen
+rl-t1.busy-state
+rl-t1.check.sh
+rl-t1.control-relaunch
+rl-t1.control-relaunch.brief-prior
+rl-t1.control-relaunch.meta-prior
+rl-t1.control-relaunch.note
+rl-t1.git-hooks
+rl-t1.inbox
+rl-t1.meta
+rl-t1.pr-poll
+rl-t1.pr-poll-registration
+rl-t1.status
+rl-t1.turn-ended
+terminal-outcomes
+
+--- watcher rounds, wakes drained and acknowledged between them (PR 7 is merged)
+round 1: check: /tmp/nmrun/rl/state/rl-t1.check.sh: merged
+rl-t1.busy-gen
+rl-t1.busy-state
+rl-t1.control-relaunch
+rl-t1.control-relaunch.brief-prior
+rl-t1.control-relaunch.meta-prior
+rl-t1.control-relaunch.note
+rl-t1.git-hooks
+rl-t1.inbox
+rl-t1.meta
+rl-t1.pr-poll-merge-notified
+rl-t1.status
+rl-t1.turn-ended

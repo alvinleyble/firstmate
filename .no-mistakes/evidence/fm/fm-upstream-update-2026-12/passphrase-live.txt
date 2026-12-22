@@ -1,0 +1,67 @@
+--- config/merge-passphrases
+# base  digest
+* main sha256:d9fb92e3bbe65be1f1aad4a82eef4567f7a1ebe2cd110c8049b9698be7a70c88
+
+### gated main, no passphrase
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+error: merge refused: merging into 'main' requires the captain's passphrase for that branch; ask the captain, then pass --passphrase <word> or set FM_MERGE_PASSPHRASE
+exit=1  forge PR state=OPEN  no merge request reached the forge
+
+### gated main, wrong passphrase
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 --passphrase wrongword
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+error: merge refused: the passphrase supplied for merging into 'main' does not match
+exit=1  forge PR state=OPEN  no merge request reached the forge
+
+### gated main, attended override + admin, no passphrase
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 --attended-override -- --admin
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+error: merge refused: merging into 'main' requires the captain's passphrase for that branch; ask the captain, then pass --passphrase <word> or set FM_MERGE_PASSPHRASE
+exit=1  forge PR state=OPEN  no merge request reached the forge
+
+### gated main, right passphrase
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 --passphrase opensesame
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+verified: the captain passphrase for base main matches
+verified: https://github.com/lab/demo/pull/7 is merged (state=MERGED, merged=true, isInMergeQueue=false)
+exit=0  forge PR state=MERGED  *** MERGED PR 7 into main at 713c1e083d8bc42d473f177dc559e85473060fb7 method=SQUASH
+
+### ungated base dev, no passphrase
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+verified: https://github.com/lab/demo/pull/7 is merged (state=MERGED, merged=true, isInMergeQueue=false)
+exit=0  forge PR state=MERGED  *** MERGED PR 7 into dev at 713c1e083d8bc42d473f177dc559e85473060fb7 method=SQUASH
+
+### malformed file refuses even an ungated base
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+error: merge refused: config/merge-passphrases line 1 is malformed; expected '<owner/repo or *> <base-branch> sha256:<64 hex digits>'
+exit=1  forge PR state=OPEN  no merge request reached the forge
+
+### no passphrase file: nothing gated
+$ fm-pr-merge.sh task-x1 https://github.com/lab/demo/pull/7 
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+armed: state/task-x1.check.sh
+verified: https://github.com/lab/demo/pull/7 is open and mergeable, with every unwaived required check reported and every unwaived check green at head 713c1e083d8bc42d473f177dc559e85473060fb7
+verified: https://github.com/lab/demo/pull/7 is merged (state=MERGED, merged=true, isInMergeQueue=false)
+exit=0  forge PR state=MERGED  *** MERGED PR 7 into main at 713c1e083d8bc42d473f177dc559e85473060fb7 method=SQUASH

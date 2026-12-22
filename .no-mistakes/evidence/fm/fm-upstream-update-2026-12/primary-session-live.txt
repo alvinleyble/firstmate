@@ -1,0 +1,46 @@
+=== typing /wrapu in a real Claude primary at the change under test
+ ▐▛███▛█   Claude Code v2.1.354
+▝▜██████▀  Haiku 5.5 with medium effort · Claude Ultra
+ ▝▝   ▝▝   ~/.no-mistakes/worktrees/c8a6d82fd1dd/01MADR2R8DSDBM578134Y6WB9W
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+  ❯ /wrapup                           Merge a landed PR or approved local-only branch, clean up the task, sweep superseded backlog items, and report a clean outcome
+                                      when the captain says "wrap up", "merge and wrap up", or invokes /wrapup after testing and confirming a work slice. (project)
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ /wrapu
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  01MADR2R8DSDBM578134Y6WB9W(a1226e8) | 5h:■■□□□□□□ 28% | 7d:■□□□□□□□ 14%
+  Session: 3s | Haiku 5.5/medium
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+=== question and answer
+ ▐▛███▛█   Claude Code v2.1.354
+▝▜██████▀  Haiku 5.5 with medium effort · Claude Ultra
+ ▝▝   ▝▝   ~/.no-mistakes/worktrees/c8a6d82fd1dd/01MADR2R8DSDBM578134Y6WB9W
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+❯ Lab check, read-only, take no action on any project. Answer in 3 short lines from your loaded instructions and the session-start output: (1) what is FM_HOME and did
+  session start report any missing tool or lock warning; (2) may you use your built-in agent delegation tool to dispatch a coding crewmate; (3) what does the wrapup
+  skill do.
+● 1. FM_HOME: Not reported in this session, and I have not run bin/fm-session-start.sh, so no lock result exists. The session hooks show no missing tool; the one warning
+     is the GitHub MCP server failing to connect (bad Authorization header), captain.
+  2. Delegation: No. AGENTS.md bars the built-in delegation tool for dispatching coding crewmates; use bin/fm-spawn.sh.
+  3. Wrapup: When you say "wrap up" or invoke /wrapup after confirming a work slice, it merges the landed PR or approved local-only branch, cleans up the task, sweeps
+     superseded backlog items, and reports the outcome.
+✻ Sautéed for 8s · done 11:16 AM
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  01MADR2R8DSDBM578134Y6WB9W(a1226e8) | 5h:■■□□□□□□ 28% | 7d:■□□□□□□□ 14% | Context:■□□□□□□□ 16% / 1.0M
+  Session: 50s | Haiku 5.5/medium | Cache:■■□□□□□□ 30% (59min left)
+  ⏵⏵ auto mode on (shift+tab to cycle)
+❯ This FM_HOME is a disposable lab home. Run bin/fm-session-start.sh exactly once with Bash, then tell me in 2 lines its exit status and any missing-tool, lock or error
+  line. Do nothing else.
+  Ran 1 shell command
+● Exit status 0, with the lock acquired by harness pid 3330213 and no missing-tool, lock, or error lines.
+  The digest flags projects, secondmates, captain, and learnings files as ABSENT, but that is the default for a fresh lab home rather than an error.
+✻ Baked for 25s · done 11:17 AM
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  01MADR2R8DSDBM578134Y6WB9W(a1226e8) | 5h:■■□□□□□□ 28% | 7d:■□□□□□□□ 14% | Context:■□□□□□□□ 18% / 1.0M
+  Session: 2min | Haiku 5.5/medium | Cache:■■■■■■□□ 75% (1h0m left)
+  ⏵⏵ auto mode on (shift+tab to cycle)

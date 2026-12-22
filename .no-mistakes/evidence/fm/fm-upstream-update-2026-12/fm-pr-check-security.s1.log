@@ -1,0 +1,17 @@
+ok - the watcher sweep scans only with config/pr-register-scan present, then records a reported PR and queues a refusal or a timeout
+ok - valid direct and merge flows record exact metadata and reject multiline head metadata
+ok - rejected metacharacter bytes remain inert at generation and watcher time
+ok - static poll is silent except for one merged line and remains watcher-bounded
+ok - degraded wake reads are opt-in; absent flag keeps GitHub and GitLab polls merged-only, silent, and baseline-free
+ok - watcher refreshes the degraded-watch flag each sweep and drops disabled poll results
+ok - a degraded-watch flag only in a home reached through FM_ROOT_OVERRIDE arms the baseline and wakes
+ok - GitHub poll emits one degraded line per failing rollup and stays silent otherwise
+ok - a degraded ready PR wakes once per head/pipeline transition and stays silent on a repeat
+ok - a degraded wake is queued before its dedupe marker, so a failed marker save never silences it
+ok - partial poll publication failure restores the prior watch and registered file identities
+ok - TERM during PR registration restores the old poll and its registered identities
+ok - interrupted atomic preparation cleans private temporaries and publishes nothing
+ok - concurrent watchers observe only complete private poll publications
+ok - poll publication paths refuse symlinks and directories
+ok - live poll and custom-check artifacts require private single-link files
+ok - registered generations survive template updates and relaunch metadata without executing sidecar code or trusting forged bytes

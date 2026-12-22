@@ -1,0 +1,30 @@
+$ fm-config-push.sh (primary home has config/merge-passphrases)
+config-push: /tmp/nmrun/ihome -> live secondmate homes
+secondmate sm1 (/tmp/nmrun/sm):
+  crew-dispatch.json: unchanged
+  dispatch-never-send: unchanged
+  crew-harness: unchanged
+  backlog-backend: unchanged
+  backend: unchanged
+  herdr-presentation-spaces: unchanged
+  herdr-project-groups: unchanged
+  startup-memory-budget: unchanged
+  trace-context: unchanged - session-scoped
+  launch-env-allowlist: unchanged
+  claude-permission-mode: unchanged
+  codex-approval-mode: unchanged
+  lavish-axi-host: unchanged
+  t3code-instances: unchanged
+  keep-ai-trailers: unchanged
+  supervision-host-off: unchanged
+  firstmate-role: unchanged
+  merge-passphrases: pushed
+  data/captain-shared.md: unchanged
+secondmate copy identical
+reread instruction files naming the digest or item: 0
+
+$ FM_HOME=<secondmate> fm-pr-merge.sh task-x1 .../8  (no passphrase)
+error: merge refused: merging into 'main' requires the captain's passphrase for that branch; ask the captain, then pass --passphrase <word> or set FM_MERGE_PASSPHRASE
+forge PR 8 state=OPEN
+actionable: merged https://github.com/lab/demo/pull/8 but could not report it upward: this home has no readable secondmate identity or parent binding (.fm-secondmate-home, .fm-secondmate-parent)
+forge PR 8 state=MERGED

@@ -1,0 +1,2 @@
+ok - fm-control relaunch: a launch failure after the stop keeps the prior record and reports the real state
+not ok - relaunch did not reach its pre-publication endpoint check

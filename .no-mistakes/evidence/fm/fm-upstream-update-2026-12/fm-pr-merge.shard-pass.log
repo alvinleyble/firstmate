@@ -1,0 +1,7 @@
+ok - fm-pr-merge refuses a gated base without the captain's passphrase and never prints it
+ok - fm-pr-merge merges a gated base when the captain's passphrase matches
+ok - fm-pr-merge gates only the listed base branches, preferring a repository line over '*'
+ok - fm-pr-merge refuses every merge while config/merge-passphrases is malformed or ambiguous
+ok - fm-pr-merge checks the passphrase again for the base read after a branch update
+ok - fm-pr-merge gates a GitLab merge request by its live target branch
+ok - fm-pr-merge gates a Forgejo pull request by its live base branch

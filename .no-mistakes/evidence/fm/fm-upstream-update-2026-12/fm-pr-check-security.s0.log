@@ -1,0 +1,25 @@
+ok - fm-pr-check refuses a direct-PR registration while a later commit is only in the copy
+ok - the merge-time re-record refreshes before refusing: origin's unfetched head is accepted, an unpushed one refused
+ok - the scan records the PR a done line reports and leaves prose, scouts and recorded PRs alone
+ok - the scan reports a refused registration once and records the PR on a later retry
+ok - the scan retries a refused task within two sweeps despite a hanging registration
+ok - the scan starts a later sweep at a different task so a hanging registration cannot starve it
+ok - a scan bounds its registrations' remote refresh by its budget and hands the next sweep to the task it never started
+ok - the scan publishes the poll of a task whose pr= has none
+ok - the scan keeps a PR the supervisor recorded during its registration
+ok - the scan leaves a merged task's retired poll alone
+ok - the scan arms a replacement PR despite an older PR's merge marker
+ok - the scan registers nothing from a non-canonical or superseded done line
+ok - the scan reads the ready line past supervisor annotations, on each ready shape
+ok - the scan reads the ready line past a wait on the same PR, and only that wait
+ok - a replacement PR on a newer ready line takes over pr= and the merge poll
+ok - a failed scan replacement restores the previous watch without degraded watching
+ok - the scan keeps a recorded PR the status log never named
+ok - the scan does not replace a PR whose merge was already reported
+ok - a merge record holding its lock blocks the scan from replacing that PR
+ok - a scan keeps the recorded PR when its ready status is withdrawn during forge reads
+ok - a replacement keeps the current watch when refused and yields to a PR recorded meanwhile
+ok - a timed-out registration publishes one notice, retries, and clears on success
+ok - a timeout or refusal notice stays owed until its wake is durably queued, then is queued once
+ok - a timeout that lands after the cleanup trap is still reported as a timeout
+ok - the watcher durably queues a scan cut at its check bound, once

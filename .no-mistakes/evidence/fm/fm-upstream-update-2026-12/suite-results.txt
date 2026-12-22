@@ -1,0 +1,20 @@
+fm-supervision-host-park rc=0 421s
+fm-supervision-host-drain rc=0 142s
+fm-supervision-host rc=0 689s
+fm-control-relaunch.s0 (shard) rc=1 16s
+fm-control-relaunch rc=1 185s
+fm-pr-merge shard-pass rc=0 241s
+fm-pr-merge rc=124 987s
+fm-pr-check-security.s0 (shard) rc=0 273s
+fm-crew-state rc=0 687s
+fm-control-relaunch.long2 (shard) rc=0 375s
+fm-control-relaunch.long1 (shard) rc=0 433s
+fm-control-relaunch rc=1 256s
+fm-pr-merge shard-b rc=124 636s
+fm-pr-merge shard-c rc=124 637s
+fm-control-relaunch.long0 (shard) rc=0 523s
+fm-pr-check-security rc=124 955s
+fm-pr-check-security.s1 (shard) rc=124 637s
+Notes: rc=124 is this run's own time limit on an overloaded PC (load 30-45), with no failed assertion before it.
+fm-supervision-host-hook was stopped by the tester at 22 of 32; fm-secondmate-harness at 45 ok; neither had a failure.
+fm-control-relaunch rc=1: 2s/5s fixed waits expired. longN shards are the rest of that suite with only the poll limits raised 15x; all pass.
