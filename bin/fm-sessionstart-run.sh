@@ -106,7 +106,7 @@ session_start_completed() {
   fm_session_lock_owned_by_self "$STATE" || return 1
   lock_pid=$(cat "$STATE/.lock" 2>/dev/null) || return 1
   completion_pid=$(cat "$COMPLETION_FILE" 2>/dev/null) || return 1
-  case "$lock_pid" in ''|*[!0-9]*) return 1 ;; esac
+  fm_session_pid_valid "$lock_pid" || return 1
   [ "$completion_pid" = "$lock_pid" ]
 }
 
@@ -139,9 +139,7 @@ fi
 
 case "$SOURCE" in
   resume|reload|fork)
-    # A child, not exec: on Git Bash a second exec in a hook's process chain
-    # leaves the nudge's lock-ancestry walk a Windows parent that has exited.
-    "$SCRIPT_DIR/fm-sessionstart-nudge.sh" || true
+    exec "$SCRIPT_DIR/fm-sessionstart-nudge.sh"
     ;;
   clear|compact)
     if session_start_completed; then

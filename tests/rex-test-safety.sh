@@ -30,7 +30,9 @@ rex_test_prepare() {
   . "$REX_TEST_ROOT/bin/fm-backend.sh"
   fm_backend_source rex || { echo "not ok - could not source the rex adapter" >&2; return 2; }
   REX_TEST_REAL=$(fm_backend_rex_bin) || { echo "skip: rex CLI not found at \$REX_BIN_DIR, on PATH, or at the server bundle path"; return 1; }
-  REX_TEST_WORK=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/fm-rex-test.XXXXXX")" && pwd -P) || return 2
+  local work
+  work=$(mktemp -d "${TMPDIR:-/tmp}/fm-rex-test.XXXXXX") || return 2
+  REX_TEST_WORK=$(cd "$work" && pwd -P) || return 2
   mkdir -p "$REX_TEST_WORK/guard" "$REX_TEST_WORK/home/state" "$REX_TEST_WORK/server-state"
   : >"$REX_TEST_WORK/allowed"
   : >"$REX_TEST_WORK/rex-config.lua"

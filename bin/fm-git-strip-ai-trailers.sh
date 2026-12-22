@@ -106,7 +106,15 @@ fm_is_ai_attribution_line() {
   raw=$(trim_space "$raw")
   [ -n "$raw" ] || return 1
   lowered=$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')
+  # Cortex Code (verified live, cortex 1.1.104) writes a `Generated with` line
+  # beside its Co-authored-by trailer, and its built-in /commit command writes
+  # the same line naming `Cortex Code`. Only these two exact link shapes are
+  # attribution; any other `Generated with` text is the author's own.
   case "$lowered" in
+  'generated with [snowflake coco](https://docs.snowflake.com/'*')' | \
+    'generated with [cortex code](https://docs.snowflake.com/'*')')
+    return 0
+    ;;
   co-authored-by:*) ;;
   *) return 1 ;;
   esac
@@ -123,12 +131,12 @@ fm_is_ai_attribution_line() {
   esac
   name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
   case "$email" in
-  noreply@anthropic.com | cursoragent@* | noreply@openai.com | copilot@github.com | noreply@commandcode.ai)
+  noreply@anthropic.com | cursoragent@* | noreply@openai.com | copilot@github.com | noreply@commandcode.ai | noreply@snowflake.com)
     return 0
     ;;
   esac
   case "$name" in
-  cursor | 'cursor agent' | claude | 'claude code' | 'github copilot' | copilot | codex | chatgpt | gemini | 'google gemini' | grok | openai | commandcodebot)
+  cursor | 'cursor agent' | claude | 'claude code' | 'github copilot' | copilot | codex | chatgpt | gemini | 'google gemini' | grok | openai | commandcodebot | 'snowflake coco' | 'cortex code')
     return 0
     ;;
   esac
@@ -179,30 +187,17 @@ write_executable() {
 # core.hooksPath makes that lookup fail, but plain git reads it as "no hooks",
 # so the wrapper runs none; any other failure reruns the lookup to show git's
 # error and refuses.
-#
-# Both checks also accept this directory's other spelling where cygpath exists.
-# On MSYS and Cygwin, native git.exe receives GIT_CONFIG_* values converted to
-# the Windows form (D:/x for /d/x) and prints that form from rev-parse, while
-# ours is the POSIX form, so a plain string compare missed both checks and the
-# wrapper exec'd itself forever. Without cygpath the compare is the plain one.
 runtime_chain_body() {
   local ours=$1
   cat <<EOF
 ours=$(quote_for_hook "$ours")
-is_ours() {
-  local mine theirs
-  [ "\$1" = "\$ours" ] && return 0
-  command -v cygpath >/dev/null 2>&1 || return 1
-  { IFS= read -r mine && IFS= read -r theirs; } <<<"\$(cygpath -u -- "\$ours" "\$1" 2>/dev/null)" || return 1
-  [ -n "\$mine" ] && [ "\$mine" = "\$theirs" ]
-}
 case \${GIT_CONFIG_COUNT:-} in
 '' | *[!0-9]*) ;;
 *)
   count=\$((10#\$GIT_CONFIG_COUNT)) i=0 kept=0
   while [ "\$i" -lt "\$count" ]; do
     key=GIT_CONFIG_KEY_\$i value=GIT_CONFIG_VALUE_\$i
-    if [ "\${!key-}" != core.hooksPath ] || ! is_ours "\${!value-}"; then
+    if [ "\${!key-}" != core.hooksPath ] || [ "\${!value-}" != "\$ours" ]; then
       [ "\$i" = "\$kept" ] || export "GIT_CONFIG_KEY_\$kept=\${!key-}" "GIT_CONFIG_VALUE_\$kept=\${!value-}"
       kept=\$((kept + 1))
     fi
@@ -220,7 +215,7 @@ orig=\$(unset GIT_CONFIG_PARAMETERS; git rev-parse --path-format=absolute --git-
   echo "fm-git-strip-ai-trailers: cannot resolve this repository's hooks directory; refusing to skip its \$name hook" >&2
   exit 1
 }
-if is_ours "\$orig"; then
+if [ "\$orig" = "\$ours" ]; then
   exit 0
 fi
 if [ -x "\$orig/\$name" ]; then

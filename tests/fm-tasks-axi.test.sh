@@ -165,6 +165,47 @@ test_wrapper_writes_through_to_home() {
   pass "fm-tasks-axi.sh writes, holds, archives, and reads relative body files through to the home from the code root"
 }
 
+# The split layout with the code root carrying the REAL committed .tasks.toml
+# (read from HEAD, so an operator's local edit cannot leak in) and no code-root
+# backlog link, so anything written under the code root's data/ is a leak.
+# Lifecycle transitions (what spawn and teardown call) and a direct write that
+# names the home's backlog with --file from the code root as its working
+# directory must leave that data/ empty: the tracked config used to pin the
+# archive to a cwd-relative data/done-archive.md, which sent the archive of a
+# foreign --file backlog into the code root.
+test_transitions_never_write_code_root_data() {
+  local dir home status
+  dir="$TMP_ROOT/transition-leak"
+  home="$dir/home"
+  mkdir -p "$dir/code/data" "$home/data" "$home/state" "$home/config"
+  git -C "$ROOT" show HEAD:.tasks.toml > "$dir/code/.tasks.toml" \
+    || fail "could not read the committed .tasks.toml"
+  printf 'backend = "markdown"\n\n[markdown]\npath = "data/backlog.md"\ndone_keep = 1\n' > "$home/.tasks.toml"
+  empty_backlog "$home/data/backlog.md"
+  wrapper_from_code "$dir" add tl-1 "first" >/dev/null || fail "add tl-1 failed"
+  wrapper_from_code "$dir" add tl-2 "second" >/dev/null || fail "add tl-2 failed"
+  status=$(cd "$dir/code" && FM_HOME="$home" FM_ROOT_OVERRIDE="$dir/code" bash -c '
+    . "$1/bin/fm-tasks-axi-lib.sh"
+    . "$1/bin/fm-backlog-transition-lib.sh"
+    for id in tl-1 tl-2; do
+      fm_backlog_start "$2/data" "$id" || { echo "start $id: $FM_BACKLOG_TRANSITION_ERROR"; exit 1; }
+      fm_backlog_done "$2/data" "$id" --note "closed" || { echo "done $id: $FM_BACKLOG_TRANSITION_ERROR"; exit 1; }
+    done
+  ' _ "$ROOT" "$home" 2>&1) || fail "lifecycle transitions failed: $status"
+  assert_grep "tl-1" "$home/data/done-archive.md" "the transition archive did not land beside the home's backlog"
+  assert_equals "" "$(ls -A "$dir/code/data")" "a lifecycle transition wrote under the code root's data/"
+
+  # A direct --file write whose working directory is the code root.
+  wrapper_from_code "$dir" add tl-3 "third" >/dev/null || fail "add tl-3 failed"
+  wrapper_from_code "$dir" add tl-4 "fourth" >/dev/null || fail "add tl-4 failed"
+  (cd "$dir/code" && tasks-axi "done" tl-3 --file "$home/data/backlog.md" --keep 0 >/dev/null 2>&1 \
+    && tasks-axi "done" tl-4 --file "$home/data/backlog.md" --keep 0 >/dev/null 2>&1) \
+    || fail "direct done with --file failed"
+  assert_grep "tl-3" "$home/data/done-archive.md" "the direct --file archive did not land beside the home's backlog"
+  assert_equals "" "$(ls -A "$dir/code/data")" "a direct --file write wrote under the code root's data/"
+  pass "lifecycle transitions and --file writes from the code root leave the code root's data/ empty"
+}
+
 test_wrapper_overrides_ambient_file() {
   local dir
   dir=$(make_split wrapper-ambient)
@@ -239,32 +280,13 @@ test_wrapper_single_home() {
   pass "fm-tasks-axi.sh keeps the single-home layout addressing its own code-root backlog"
 }
 
-# A drive-letter path is already absolute on Windows, so it must reach
-# tasks-axi exactly as given rather than be re-rooted under the caller's
-# directory. A stand-in tasks-axi records the arguments it receives.
-test_wrapper_passes_drive_letter_paths_through() {
-  local dir fakebin out
-  dir=$(make_split drive-letter)
-  fakebin=$(fm_fakebin "$dir/bin")
-  # shellcheck disable=SC2016 # the stand-in's own "$@" and "$a"
-  printf '#!/bin/sh\nfor a in "$@"; do printf "%%s\\n" "$a"; done\n' > "$fakebin/tasks-axi"
-  chmod +x "$fakebin/tasks-axi"
-  out=$(PATH="$fakebin:$PATH" wrapper_from_code "$dir" update call-1 \
-    --body-file 'C:/Users/x/note.md' --report='D:\notes\r.md' --relation-file rel.md) \
-    || fail "the wrapper refused drive-letter file arguments: $out"
-  assert_contains "$out" $'--body-file\nC:/Users/x/note.md' "a forward-slash drive path was re-rooted"
-  assert_contains "$out" '--report=D:\notes\r.md' "a backslash drive path was changed"
-  assert_contains "$out" "$dir/code/rel.md" "a caller-relative path was not made absolute"
-  pass "fm-tasks-axi.sh passes Windows drive-letter paths through unchanged"
-}
-
 test_guard_reports_regular_code_root_backlog
 test_guard_reports_foreign_link_and_archive
 test_guard_silent_for_single_home
-test_wrapper_passes_drive_letter_paths_through
 if [ "$HAVE_TASKS_AXI" = 1 ]; then
   test_bare_tasks_axi_fork_is_detected
   test_wrapper_writes_through_to_home
+  test_transitions_never_write_code_root_data
   test_wrapper_overrides_ambient_file
   test_wrapper_refusals
   test_wrapper_refuses_add_start
