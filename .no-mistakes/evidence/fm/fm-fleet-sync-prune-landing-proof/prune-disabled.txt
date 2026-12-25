@@ -1,0 +1,16 @@
+$ FM_FLEET_PRUNE=0 FM_HOME=<lab> bin/fm-fleet-sync.sh
+checked-out: STUCK: on branch fm/task, 3 commits behind origin/main - needs attention
+closed-unmerged: already current
+has-worktree: synced e7c9fc5..849ed95
+landed-merge: synced bf1d979..f867501
+landed-rebase: synced bf1d979..b32e678
+landed-squash: synced bf1d979..1d6cbe6
+later-commit: synced 99d22f8..88165fe
+no-default: skipped: cannot determine default branch
+offline: skipped: fetch failed: fatal: '<tmp>/lab-before/remotes/offline.git' does not appear to be a git repository
+partly-landed: synced ea59047..2ea104f
+stacked: already current
+worktree-removed: already current
+exit=0
+landed-squash: 390530ac9960dd015e7ba95b227fb661f256f53c
+closed-unmerged: 390530ac9960dd015e7ba95b227fb661f256f53c

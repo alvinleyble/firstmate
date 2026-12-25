@@ -1,0 +1,18 @@
+$ FM_HOME=<lab> bin/fm-bootstrap.sh   (session start; FLEET_SYNC lines)
+exit=0
+FLEET_SYNC: checked-out: STUCK: on branch fm/task, 3 commits behind origin/main - needs attention
+FLEET_SYNC: no-default: skipped: cannot determine default branch
+FLEET_SYNC: offline: skipped: fetch failed: fatal: '<tmp>/lab-after/remotes/offline.git' does not appear to be a git repository
+local branch fm/task after session start:
+  checked-out        still there, same commit
+  closed-unmerged    still there, same commit
+  has-worktree       still there, same commit
+  landed-merge       DELETED
+  landed-rebase      DELETED
+  landed-squash      DELETED
+  later-commit       still there, same commit
+  no-default         still there, same commit
+  offline            still there, same commit
+  partly-landed      still there, same commit
+  stacked            still there, same commit
+  worktree-removed   still there, same commit

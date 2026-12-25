@@ -1,0 +1,11 @@
+abandoned tip before: 4502b68ad15f41e43b12f92be1488a09aaaac8ab
+$ bin/fm-teardown.sh task-x1
+/tmp/fm-teardown-tests.DpF0pI/live/project: kept fm/abandoned: its remote branch is gone, but its work is not proven landed on origin/main
+/tmp/fm-teardown-tests.DpF0pI/live/project: pruned fm/landed
+/tmp/fm-teardown-tests.DpF0pI/live/project: synced 37c0fbb..445be67
+teardown task-x1 complete (window firstmate:fm-task-x1, worktree /tmp/fm-teardown-tests.DpF0pI/live/wt)
+Backlog: task-x1 just finished (this home keeps no markdown backlog at /tmp/fm-teardown-tests.DpF0pI/live/data/backlog.md). Update /tmp/fm-teardown-tests.DpF0pI/live/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+branches left in the project clone:
+  fm/abandoned 4502b68ad15f41e43b12f92be1488a09aaaac8ab
+  main 445be671063852177c02fcc2a92cc22d46bb4780

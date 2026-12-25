@@ -1,0 +1,37 @@
+$ FM_HOME=<lab> bin/fm-fleet-sync.sh     [after]
+checked-out: STUCK: on branch fm/task, 3 commits behind origin/main - needs attention
+closed-unmerged: kept fm/task: its remote branch is gone, but its work is not proven landed on origin/main
+closed-unmerged: already current
+has-worktree: synced e7c9fc5..849ed95
+landed-merge: pruned fm/task
+landed-merge: synced bf1d979..f867501
+landed-rebase: pruned fm/task
+landed-rebase: synced bf1d979..b32e678
+landed-squash: pruned fm/task
+landed-squash: synced bf1d979..1d6cbe6
+later-commit: kept fm/task: its remote branch is gone, but its work is not proven landed on origin/main
+later-commit: synced 99d22f8..88165fe
+no-default: kept fm/task: its remote branch is gone, but there is no default branch to check its work against
+no-default: skipped: cannot determine default branch
+offline: skipped: fetch failed: fatal: '<tmp>/lab-after/remotes/offline.git' does not appear to be a git repository
+partly-landed: kept fm/task: its remote branch is gone, but its work is not proven landed on origin/main
+partly-landed: synced ea59047..1e238f8
+stacked: kept fm/task: its remote branch is gone, but its work is not proven landed on origin/main
+stacked: already current
+worktree-removed: kept fm/task: its remote branch is gone, but its work is not proven landed on origin/main
+worktree-removed: already current
+exit=0
+
+local branch fm/task after the sync:
+  checked-out        still there, same commit
+  closed-unmerged    still there, same commit
+  has-worktree       still there, same commit
+  landed-merge       DELETED
+  landed-rebase      DELETED
+  landed-squash      DELETED
+  later-commit       still there, same commit
+  no-default         still there, same commit
+  offline            still there, same commit
+  partly-landed      still there, same commit
+  stacked            still there, same commit
+  worktree-removed   still there, same commit
