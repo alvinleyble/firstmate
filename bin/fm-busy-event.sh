@@ -195,10 +195,11 @@ lock_acquire() {
 lock_release() { rmdir "$LOCK" 2>/dev/null || true; }
 
 write_record() {  # <gen> <seq>
-  local tmp
+  local tmp boot
   tmp="$REC.tmp.$$"
-  printf 'v1 gen=%s seq=%s state=%s source=%s event=%s ts=%s\n' \
-    "$1" "$2" "$NEW_STATE" "$SOURCE" "$EVENT" "$(date +%s)" > "$tmp" || return 1
+  boot=$(fm_busy_boot_id) || boot=
+  printf 'v1 gen=%s seq=%s state=%s source=%s event=%s%s ts=%s\n' \
+    "$1" "$2" "$NEW_STATE" "$SOURCE" "$EVENT" "${boot:+ boot=$boot}" "$(date +%s)" > "$tmp" || return 1
   mv -f "$tmp" "$REC"
 }
 

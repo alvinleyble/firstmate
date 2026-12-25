@@ -365,7 +365,8 @@ test_malformed_record_unknown() {
     "v1 gen=$gen seq=NaN state=busy source=claude-hook event=x ts=1" \
     "v1 gen=$gen seq=1 state=frobbing source=claude-hook event=x ts=1" \
     "v1 gen=$gen seq=1 state=busy source=bad source event=x ts=1" \
-    "v1 gen=$gen seq=1 state=busy source=claude-hook event=x ts=1 rogue=1"; do
+    "v1 gen=$gen seq=1 state=busy source=claude-hook event=x ts=1 rogue=1" \
+    "v1 gen=$gen seq=1 state=busy source=claude-hook event=x boot=bad/boot ts=1"; do
     printf '%s\n' "$bad" > "$state/t1.busy-state"
     out=$(fm_busy_classify tmux w1 claude t1 "$state")
     [ "$out" = "unknown malformed" ] || fail "malformed record '$bad' must be 'unknown malformed', got '$out'"
@@ -374,6 +375,47 @@ test_malformed_record_unknown() {
   out=$(fm_busy_classify tmux w1 claude t1 "$state")
   [ "$out" = "unknown malformed" ] || fail "multi-line record must be 'unknown malformed', got '$out'"
   pass "malformed records classify unknown malformed, never busy or idle"
+}
+
+# A busy record outlives the worker when the machine goes down mid-turn, so one
+# written under another boot is no proof of a running turn. The boot is
+# identified by the token the writer recorded, never by comparing clocks: a VM
+# clock step moves the reported boot time past the start of a live turn.
+test_busy_record_from_an_earlier_boot_is_ignored() {
+  local state gen rec boot out
+  state=$(new_state_dir earlier-boot)
+  rec="$state/t1.busy-state"
+  gen=$("$EV" arm "$state" t1)
+  "$EV" apply "$state" t1 busy --gen "$gen" --source claude-hook --event user-prompt-submit
+  if ! boot=$(fm_busy_boot_id); then
+    out=$(fm_busy_classify tmux w1 claude t1 "$state")
+    [ "$out" = "busy claude-hook" ] || fail "a host with no boot identity must keep the record's own verdict, got '$out'"
+    pass "earlier-boot busy record skipped: this host exposes no boot identity"
+    return
+  fi
+  assert_grep " boot=$boot " "$rec" "the writer did not record the current boot"
+
+  printf 'v1 gen=%s seq=2 state=busy source=claude-hook event=user-prompt-submit boot=%s ts=1\n' "$gen" "$boot" > "$rec"
+  out=$(fm_busy_classify tmux w1 claude t1 "$state")
+  [ "$out" = "busy claude-hook" ] || fail "a turn from this boot must stay busy whatever its clock stamp says, got '$out'"
+
+  printf 'v1 gen=%s seq=2 state=busy source=claude-hook event=user-prompt-submit boot=earlier-boot ts=%s\n' "$gen" "$(date +%s)" > "$rec"
+  out=$(fm_busy_classify tmux w1 claude t1 "$state")
+  [ "$out" = "unknown earlier-boot" ] || fail "a busy record from an earlier boot must classify unknown, got '$out'"
+  ! fm_busy_is_busy tmux w1 claude t1 "$state" || fail "a busy record from an earlier boot reads busy"
+
+  "$EV" apply "$state" t1 busy --gen "$gen" --source claude-hook --event user-prompt-submit
+  out=$(fm_busy_classify tmux w1 claude t1 "$state")
+  [ "$out" = "busy claude-hook" ] || fail "a turn a resumed worker opens after the reboot must read busy, got '$out'"
+
+  printf 'v1 gen=%s seq=4 state=idle source=claude-hook event=stop boot=earlier-boot ts=1\n' "$gen" > "$rec"
+  out=$(fm_busy_classify tmux w1 claude t1 "$state")
+  [ "$out" = "idle claude-hook" ] || fail "an idle record stays idle across a reboot, got '$out'"
+
+  printf 'v1 gen=%s seq=5 state=busy source=claude-hook event=user-prompt-submit ts=1\n' "$gen" > "$rec"
+  out=$(fm_busy_classify tmux w1 claude t1 "$state")
+  [ "$out" = "busy claude-hook" ] || fail "a record that names no boot keeps its own verdict, got '$out'"
+  pass "a busy record from an earlier boot is unknown until the worker opens a turn in this one"
 }
 
 test_record_without_sidecar_unknown() {
@@ -859,6 +901,7 @@ test_stale_gen_event_rejected
 test_stale_gen_record_unknown
 test_missing_record_unknown_not_idle
 test_malformed_record_unknown
+test_busy_record_from_an_earlier_boot_is_ignored
 test_record_without_sidecar_unknown
 test_source_mismatch_cross_adapter
 test_converted_adapters_ignore_footer_text
