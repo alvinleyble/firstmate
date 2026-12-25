@@ -25,7 +25,9 @@
 # that would have been touched.
 # Pruning never deletes the checked-out branch or a branch that still has a
 # worktree, and keeps any other branch it cannot prove landed, reporting it as
-# "kept <branch>: ..."; set FM_FLEET_PRUNE=0 to disable it.
+# "kept <branch>: ..." in this script's own output. That line is shown when the
+# sync is run directly and when teardown of a finished task runs it; a completed
+# session-start refresh does not relay it. Set FM_FLEET_PRUNE=0 to disable pruning.
 # When the fetch fails on an orphaned .git/packed-refs.lock (left by a ref rewrite
 # killed mid-write - e.g. a timed-out bootstrap sync or a teardown process kill),
 # it is retried with a bounded wait and removed only when provably stale; see
@@ -235,8 +237,10 @@ prune_gone_branches() {
   # and a branch deleted by hand all read the same. The proof is teardown's own
   # content test (bin/fm-content-landed-lib.sh) against the origin/<default> this
   # sync just fetched, which recognizes squash merges where an ancestry test
-  # cannot. A branch without that proof is kept and reported. A merged PR alone
-  # is deliberately not accepted, because its base may not be the default branch.
+  # cannot. A branch without that proof, or with no default branch to check it
+  # against, is kept and named in this script's own output (see the header for
+  # where that is shown). A merged PR alone is deliberately not accepted, because
+  # its base may not be the default branch.
   # Set FM_FLEET_PRUNE=0 to skip pruning entirely.
   [ "${FM_FLEET_PRUNE:-1}" != "0" ] || return 0
 
