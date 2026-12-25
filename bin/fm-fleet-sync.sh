@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Refresh project clones: fast-forward the checked-out local default branch to
 # origin/<default> when safe, and prune local branches whose upstream tracking
-# branch is gone (the remote branch was deleted, i.e. its PR merged) and that no
-# worktree still needs.
+# branch is gone (the remote branch was deleted), that no worktree still needs,
+# and whose content is proven to be in origin/<default>.
 # Self-heals the one unambiguously safe drift: a clean, detached HEAD that holds
 # no unique commits (it is an ancestor of origin/<default>) and whose <default>
 # branch is free to check out is re-attached and then fast-forwarded ("recovered:").
@@ -24,7 +24,10 @@
 # Anything else is reported as "skipped: not a clone root" naming the repository
 # that would have been touched.
 # Pruning never deletes the checked-out branch or a branch that still has a
-# worktree, so it cannot discard unlanded work; set FM_FLEET_PRUNE=0 to disable it.
+# worktree, and keeps any other branch it cannot prove landed, reporting it as
+# "kept <branch>: ..." in this script's own output. That line is shown when the
+# sync is run directly and when teardown of a finished task runs it; a completed
+# session-start refresh does not relay it. Set FM_FLEET_PRUNE=0 to disable pruning.
 # When the fetch fails on an orphaned .git/packed-refs.lock (left by a ref rewrite
 # killed mid-write - e.g. a timed-out bootstrap sync or a teardown process kill),
 # it is retried with a bounded wait and removed only when provably stale; see
@@ -45,6 +48,8 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 PROJECTS="${FM_PROJECTS_OVERRIDE:-$FM_HOME/projects}"
 # shellcheck source=bin/fm-lock-lib.sh
 . "$SCRIPT_DIR/fm-lock-lib.sh"
+# shellcheck source=bin/fm-content-landed-lib.sh
+. "$SCRIPT_DIR/fm-content-landed-lib.sh"
 # Inert unless FM_TIMING_LOG names a file; only the deferred network stage sets it.
 # shellcheck source=bin/fm-timing-lib.sh
 . "$SCRIPT_DIR/fm-timing-lib.sh"
@@ -224,22 +229,27 @@ fetch_with_packed_refs_lock_guard() {
 }
 
 prune_gone_branches() {
-  # Delete local branches whose upstream tracking branch is gone - the remote
-  # branch was deleted, which in this fleet means its PR merged - as long as
-  # nothing still needs them. Never the checked-out branch, and never a branch
-  # that still has a worktree (a live or not-yet-torn-down task). "Gone" plus
-  # "no worktree" already proves the work landed: teardown removes a branch's
-  # worktree only after confirming the work reached the remote. We deliberately
-  # do NOT also require the branch to be an ancestor of origin/<default> - PRs in
-  # this fleet are squash-merged, so a merged branch is never an ancestor and
-  # such a check would prune nothing. The no-worktree guard is the real safety
-  # net. Set FM_FLEET_PRUNE=0 to skip pruning entirely.
+  # Delete local branches whose upstream tracking branch is gone, as long as
+  # nothing still needs them: never the checked-out branch, and never a branch
+  # that still has a worktree (a live or not-yet-torn-down task). Those are only
+  # preconditions. "Gone" says the remote branch no longer exists, not that its
+  # work landed: a PR closed unmerged, a PR merged into another feature branch,
+  # and a branch deleted by hand all read the same. The proof is teardown's own
+  # content test (bin/fm-content-landed-lib.sh) against the origin/<default> this
+  # sync just fetched, which recognizes squash merges where an ancestry test
+  # cannot. A branch without that proof, or with no default branch to check it
+  # against, is kept and named in this script's own output (see the header for
+  # where that is shown). A merged PR alone is deliberately not accepted, because
+  # its base may not be the default branch.
+  # Set FM_FLEET_PRUNE=0 to skip pruning entirely.
   [ "${FM_FLEET_PRUNE:-1}" != "0" ] || return 0
 
-  local worktree_branches current refline branch track
+  local worktree_branches current refline branch track default reason
   worktree_branches=$(git -C "$PROJ" worktree list --porcelain 2>/dev/null \
     | sed -n 's#^branch refs/heads/##p')
   current=$(git -C "$PROJ" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+
+  default=$(default_branch) || default=""
 
   while IFS= read -r refline; do
     branch=${refline%% *}
@@ -248,6 +258,15 @@ prune_gone_branches() {
     [ -n "$branch" ] || continue
     [ "$branch" != "$current" ] || continue
     if printf '%s\n' "$worktree_branches" | grep -Fxq -- "$branch"; then
+      continue
+    fi
+    if [ -z "$default" ]; then
+      echo "$label: kept $branch: its remote branch is gone, but there is no default branch to check its work against"
+      continue
+    fi
+    if ! fm_content_landed_in_ref "$PROJ" "refs/remotes/origin/$default" "refs/heads/$branch"; then
+      reason=${CONTENT_LANDED_PROOF_ERROR:+": $CONTENT_LANDED_PROOF_ERROR"}
+      echo "$label: kept $branch: its remote branch is gone, but its work is not proven landed on origin/$default$reason"
       continue
     fi
     if git -C "$PROJ" branch -D -- "$branch" >/dev/null 2>&1; then
