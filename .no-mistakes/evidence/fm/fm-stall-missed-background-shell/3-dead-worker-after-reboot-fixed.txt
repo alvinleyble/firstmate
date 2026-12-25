@@ -1,0 +1,10 @@
+=== AFTER THE FIX: worker killed mid-turn, machine boot id now different
+boot id seen by firstmate: adfa5c73-2f6a-419c-bb88-1c11d99f93b3
+record: v1 gen=g1798219211.1911361.13949 seq=4 state=busy source=claude-hook event=user-prompt-submit boot=be705731-222b-4057-9fc0-1fa9646042c6 ts=1798219441
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · esc to interrupt · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: unknown · source: pane · harness state unavailable (unknown earlier-boot)
+$ fm-watch.sh (up to 25s)
+stale: firstmate:fm-bgshell
+[watcher exited rc=0 after 6s]
+

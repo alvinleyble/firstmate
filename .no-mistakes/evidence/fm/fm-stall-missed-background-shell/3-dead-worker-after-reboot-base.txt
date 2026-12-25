@@ -1,0 +1,9 @@
+=== BEFORE THE FIX (base 2f9b8885): same dead worker, same new boot id
+boot id seen by firstmate: adfa5c73-2f6a-419c-bb88-1c11d99f93b3
+record: v1 gen=g1798219211.1911361.13949 seq=4 state=busy source=claude-hook event=user-prompt-submit ts=1798219441
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · esc to interrupt · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: working · source: pane · harness busy (claude-hook)
+$ fm-watch.sh (up to 25s)
+[watcher stayed silent for 25s: worker treated as working]
+

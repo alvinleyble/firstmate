@@ -1,0 +1,19 @@
+=== Same worker: turn open (foreground command running) beside the background shell
+boot id seen by firstmate: be705731-222b-4057-9fc0-1fa9646042c6
+record: v1 gen=g1798219211.1911361.13949 seq=4 state=busy source=claude-hook event=user-prompt-submit boot=be705731-222b-4057-9fc0-1fa9646042c6 ts=1798219441
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · esc to interrupt · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: working · source: pane · harness busy (claude-hook)
+$ fm-watch.sh (up to 15s)
+Terminated
+[watcher stayed silent for 15s: worker treated as working]
+
+     (ctrl+b twice to run in background)
+* Osmosing… (36s · ↓ 144 tokens)
+  ⎿  Tip: Run /doctor prompt-audit to tune CLAUDE.md and skills for Haiku 5.5
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  demo(a98edd6) | 5h:■■□□□□□□ 28% | 7d:■□□□□□□□ 14% | Context:■□□□□□□□ 12% / 1.0M
+  Session: 3min | Haiku 5.5/medium | Cache:■■■■■■■□ 84% (59min left)
+  ⏵⏵ bypass permissions on · 1 shell · esc to interrupt · ↓ to manage

@@ -1,0 +1,40 @@
+=== Real Claude worker: turn finished, 'sleep 3600' background shell still running
+boot id seen by firstmate: be705731-222b-4057-9fc0-1fa9646042c6
+record: v1 gen=g1798219211.1911361.13949 seq=3 state=idle source=claude-hook event=stop boot=be705731-222b-4057-9fc0-1fa9646042c6 ts=1798219412
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: unknown · source: none · no current-state source available
+$ fm-watch.sh (up to 30s)
+signal: /tmp/fm-lab.5vNYLk/state/bgshell.turn-ended
+[watcher exited rc=0 after 5s]
+
+=== Same worker, next watcher cycle (turn-end already delivered): still idle, background shell still running
+boot id seen by firstmate: be705731-222b-4057-9fc0-1fa9646042c6
+record: v1 gen=g1798219211.1911361.13949 seq=3 state=idle source=claude-hook event=stop boot=be705731-222b-4057-9fc0-1fa9646042c6 ts=1798219412
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: unknown · source: none · no current-state source available
+$ fm-watch.sh (up to 25s)
+check: rearm-resurface   [test note: the first wake had not been acknowledged yet, so it was re-delivered; see the later runs for the stale verdict]
+[watcher exited rc=0 after 0s]
+
+=== FIXED TREE: resumed worker finished its turn, background shell still running (turn-end notification withheld, so only the idle pane can reveal it)
+boot id seen by firstmate: adfa5c73-2f6a-419c-bb88-1c11d99f93b3
+record: v1 gen=g1798219211.1911361.13949 seq=6 state=idle source=claude-hook event=stop boot=adfa5c73-2f6a-419c-bb88-1c11d99f93b3 ts=1798219585
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: unknown · source: none · no current-state source available
+$ fm-watch.sh (up to 20s)
+stale: firstmate:fm-bgshell
+[watcher exited rc=0 after 5s]
+
+=== BASE TREE: same moment
+boot id seen by firstmate: adfa5c73-2f6a-419c-bb88-1c11d99f93b3
+record: v1 gen=g1798219211.1911361.13949 seq=6 state=idle source=claude-hook event=stop ts=1798219585
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: unknown · source: none · no current-state source available
+$ fm-watch.sh (up to 20s)
+stale: firstmate:fm-bgshell
+[watcher exited rc=0 after 5s]
+

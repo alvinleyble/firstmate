@@ -1,0 +1,10 @@
+=== Worker resumed after the simulated reboot, with a turn open in the new boot
+boot id seen by firstmate: adfa5c73-2f6a-419c-bb88-1c11d99f93b3
+record: v1 gen=g1798219211.1911361.13949 seq=5 state=busy source=claude-hook event=user-prompt-submit boot=adfa5c73-2f6a-419c-bb88-1c11d99f93b3 ts=1798219543
+pane footer:   ⏵⏵ bypass permissions on · 1 shell · esc to interrupt · ↓ to manage
+$ fm-crew-state.sh bgshell
+state: working · source: pane · harness busy (claude-hook)
+$ fm-watch.sh (up to 12s)
+Terminated
+[watcher stayed silent for 12s: worker treated as working]
+

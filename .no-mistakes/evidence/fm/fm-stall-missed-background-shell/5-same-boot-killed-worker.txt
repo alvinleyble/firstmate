@@ -1,0 +1,1 @@
+same-boot reading of the killed worker: state: working · source: pane · harness busy (claude-hook)
