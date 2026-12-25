@@ -1545,6 +1545,11 @@ families_for_changed_path() {
       printf '%s\n' pr-forge
       printf '%s\n' "__script__:fm-backend-t3code.test.sh"
       ;;
+    bin/fm-content-landed-lib.sh)
+      # The landing proof shared by bin/fm-teardown.sh and bin/fm-fleet-sync.sh.
+      printf '%s\n' pr-forge
+      printf '%s\n' session-bootstrap
+      ;;
     bin/fm-pr-*|bin/fm-merge-local.sh|bin/fm-review-diff.sh|\
     bin/fm-x-*|bin/fm-check*|bin/fm-pipeline-spend.sh)
       printf '%s\n' pr-forge

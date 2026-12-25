@@ -392,6 +392,7 @@ for _teardown_source in \
   fm-backend.sh \
   fm-control-lib.sh \
   fm-lock-lib.sh \
+  fm-content-landed-lib.sh \
   fm-classify-lib.sh \
   fm-gate-refuse-lib.sh \
   fm-pr-lib.sh \
@@ -427,6 +428,8 @@ unset _teardown_source
 . "$SCRIPT_DIR/fm-control-lib.sh"
 # shellcheck source=bin/fm-lock-lib.sh
 . "$SCRIPT_DIR/fm-lock-lib.sh"
+# shellcheck source=bin/fm-content-landed-lib.sh
+. "$SCRIPT_DIR/fm-content-landed-lib.sh"
 # shellcheck source=bin/fm-gate-refuse-lib.sh
 . "$SCRIPT_DIR/fm-gate-refuse-lib.sh"
 # shellcheck source=bin/fm-pr-lib.sh
@@ -1800,16 +1803,11 @@ pr_is_merged() {
 }
 
 # Is the branch's content already present in the up-to-date default branch? Fetches
-# first, then 3-way merges the default branch with HEAD: when HEAD introduces nothing
-# the default branch does not already contain (e.g. its change landed via squash) the
-# merged tree equals the default branch's tree. This isolates branch-only changes, so
-# unrelated commits the default branch gained past the merge-base do not count as
-# "added". Returns non-zero when inconclusive (no default ref, a merge conflict,
-# or a Git error), so the caller refuses rather than guesses.
-# CONTENT_LANDED_PROOF_ERROR names a merge-tree option or execution failure
-# separately from a conflict or differing tree.
+# first, then asks bin/fm-content-landed-lib.sh, the owner of the content test and
+# of CONTENT_LANDED_PROOF_ERROR. Returns non-zero when inconclusive (no default ref,
+# or no proof), so the caller refuses rather than guesses.
 content_in_default() {
-  local name=${BASE_BRANCH:-} ref default_tree merged_tree merge_status
+  local name=${BASE_BRANCH:-} ref
   CONTENT_LANDED_PROOF_ERROR=
   [ -n "$name" ] || name=$(default_branch) || return 1
   if git -C "$WT" remote get-url origin >/dev/null 2>&1; then
@@ -1820,19 +1818,7 @@ content_in_default() {
   else
     return 1
   fi
-  default_tree=$(git -C "$WT" rev-parse --quiet --verify "$ref^{tree}" 2>/dev/null) || return 1
-  [ -n "$default_tree" ] || return 1
-  merged_tree=$(git -C "$WT" merge-tree --write-tree "$ref" HEAD 2>/dev/null) || {
-    merge_status=$?
-    case "$merge_status" in
-      1) ;; # Git completed the merge and found conflicts.
-      129) CONTENT_LANDED_PROOF_ERROR='git merge-tree --write-tree was rejected (Git 2.38 or newer required)' ;;
-      *) CONTENT_LANDED_PROOF_ERROR="git merge-tree --write-tree failed (Git exit $merge_status)" ;;
-    esac
-    return 1
-  }
-  merged_tree=$(printf '%s\n' "$merged_tree" | head -1)
-  [ "$merged_tree" = "$default_tree" ]
+  fm_content_landed_in_ref "$WT" "$ref" HEAD
 }
 
 # Has the worktree's committed work actually LANDED, though its commits are not

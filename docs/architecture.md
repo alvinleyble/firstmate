@@ -598,7 +598,7 @@ A dirty default branch whose changes look like an interrupted fast-forward to a 
 The fast-forward itself runs outside the bootstrap timeout's process group, so a timeout lets a started fast-forward finish instead of cutting off its checkout.
 Fetches blocked by an orphaned `.git/packed-refs.lock` use bounded retries and remove the lock only when the shared staleness proof can prove it abandoned; [configuration.md](configuration.md#toolchain) owns the recovery details and tuning knobs.
 Local-only projects, clones without an origin remote, and fetch failures remain benign skips.
-The refresh also prunes local branches whose remote is gone and that no worktree still needs.
+The refresh also prunes local branches whose remote is gone, that no worktree still needs, and whose content is proven to be in `origin/<default>`; a branch without that proof is kept and reported.
 
 ## Self-updates stay safe
 

@@ -27,6 +27,10 @@
 # worktree dir as its cwd also blocks removal (the clone-dir liveness check); a
 # transient lock that self-clears is retried without a force-remove; and any
 # non-packed-refs.lock fetch failure keeps today's behavior with no retry.
+#
+# It also pins the prune's landing proof: a local branch whose upstream is gone and
+# that has no worktree is deleted only when its content is in origin/<default>
+# (merge-commit, squash, and rebase merges alike); anything else is kept and named.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -911,6 +915,190 @@ test_non_signature_fetch_failure_is_not_retried() {
   pass "a non-packed-refs.lock fetch failure keeps today's behavior (no retry)"
 }
 
+# --- gone-upstream branch prune ---------------------------------------------
+
+# build_gone_branch <home> <name> [<branch>]: a pair whose clone holds two unlanded
+# commits on <branch> (default "topic"), pushed to origin, with main checked out.
+# The caller lands the work or not, then removes the remote branch with
+# delete_remote_branch. Echoes the clone path.
+build_gone_branch() {
+  local home=$1 name=$2 branch=${3:-topic} clone
+  clone=$(build_pair "$home" "$name")
+  git -C "$clone" checkout -q -b "$branch"
+  commit_file "$clone" topic.txt one T1
+  commit_file "$clone" topic.txt two T2
+  git -C "$clone" push -q -u origin "$branch"
+  git -C "$clone" checkout -q main
+  printf '%s\n' "$clone"
+}
+
+delete_remote_branch() {  # <home> <name> <branch>
+  git -C "$1/work-$2" push -q origin --delete "$3"
+}
+
+# land_on_main <home> <name> <merge|squash|rebase>: land origin/topic on main the
+# way a forge does, then move main on so neither tree nor tip matches the branch.
+land_on_main() {
+  local home=$1 name=$2 how=$3 work
+  work="$home/work-$name"
+  git -C "$work" fetch -q origin
+  commit_file "$work" other.txt before "main moves before the merge"
+  case "$how" in
+    merge) git -C "$work" merge -q --no-ff -m "merge topic" origin/topic ;;
+    squash)
+      git -C "$work" merge -q --squash origin/topic >/dev/null
+      git -C "$work" commit -qm "topic (#1)" ;;
+    rebase) git -C "$work" cherry-pick main..origin/topic >/dev/null ;;
+  esac || fail "land_on_main: $how failed"
+  commit_file "$work" other.txt after "main moves after the merge"
+  git -C "$work" push -q origin main
+}
+
+# assert_branch_kept <clone> <out> <label> <branch> <tip>
+assert_branch_kept() {
+  [ "$(git -C "$1" rev-parse --verify --quiet "refs/heads/$4")" = "$5" ] \
+    || fail "$3: unlanded branch $4 was deleted or moved"
+  assert_contains "$2" "$3: kept $4: " "$3: kept branch was not named in the output"
+  assert_not_contains "$2" "pruned" "$3: output claims a prune"
+}
+
+test_prune_keeps_stacked_pr_merged_into_feature_branch() {
+  local home clone work tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" stacked)
+  tip=$(git -C "$clone" rev-parse topic)
+  work="$home/work-stacked"
+  # The parent feature branch takes topic and stays open; main never gets it.
+  git -C "$work" fetch -q origin
+  git -C "$work" checkout -q -b parent
+  commit_file "$work" parent.txt p P1
+  git -C "$work" merge -q --no-ff -m "merge topic into parent" origin/topic
+  git -C "$work" push -q origin parent
+  delete_remote_branch "$home" stacked topic
+  out=$(run_sync "$home" stacked)
+  assert_branch_kept "$clone" "$out" stacked topic "$tip"
+  pass "a branch merged only into another feature branch is kept and named"
+}
+
+test_prune_keeps_branch_of_pr_closed_unmerged() {
+  local home clone tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" closedpr)
+  tip=$(git -C "$clone" rev-parse topic)
+  # A closed PR leaves its head ref behind on the forge, but nothing on main.
+  git -C "$home/remotes/closedpr.git" update-ref refs/pull/1/head "$tip"
+  advance_origin "$home" closedpr C1
+  delete_remote_branch "$home" closedpr topic
+  out=$(run_sync "$home" closedpr)
+  assert_branch_kept "$clone" "$out" closedpr topic "$tip"
+  assert_contains "$out" "closedpr: synced" "closedpr: a kept branch must not stop the fast-forward"
+  pass "the branch of a pull request closed without merging is kept and named"
+}
+
+test_prune_keeps_branch_whose_remote_was_deleted_by_hand() {
+  local home clone tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" handdel)
+  tip=$(git -C "$clone" rev-parse topic)
+  delete_remote_branch "$home" handdel topic
+  out=$(run_sync "$home" handdel)
+  assert_branch_kept "$clone" "$out" handdel topic "$tip"
+  pass "a branch whose remote branch was simply deleted is kept and named"
+}
+
+test_prune_keeps_branch_whose_worktree_was_removed_by_hand() {
+  local home clone tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" handwt)
+  git -C "$clone" worktree add -q "$home/wt-handwt" topic
+  commit_file "$home/wt-handwt" topic.txt three "T3, never pushed"
+  tip=$(git -C "$clone" rev-parse topic)
+  git -C "$clone" worktree remove "$home/wt-handwt"
+  delete_remote_branch "$home" handwt topic
+  out=$(run_sync "$home" handwt)
+  assert_branch_kept "$clone" "$out" handwt topic "$tip"
+  pass "a branch whose worktree was removed by hand is kept and named"
+}
+
+test_prune_keeps_landed_branch_with_later_local_commit() {
+  local home clone tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" later)
+  land_on_main "$home" later squash
+  git -C "$clone" checkout -q topic
+  commit_file "$clone" extra.txt extra "T3, after the merge"
+  git -C "$clone" checkout -q main
+  tip=$(git -C "$clone" rev-parse topic)
+  delete_remote_branch "$home" later topic
+  out=$(run_sync "$home" later)
+  assert_branch_kept "$clone" "$out" later topic "$tip"
+  pass "a merged branch holding a later unlanded commit is kept and named"
+}
+
+test_prune_deletes_landed_branches() {
+  local how home clone out
+  for how in merge squash rebase; do
+    home=$(new_home)
+    clone=$(build_gone_branch "$home" "by$how")
+    land_on_main "$home" "by$how" "$how"
+    delete_remote_branch "$home" "by$how" topic
+    out=$(run_sync "$home" "by$how")
+    assert_contains "$out" "by$how: pruned topic" "$how: landed branch was not reported pruned"
+    assert_not_contains "$out" "kept" "$how: landed branch was reported kept"
+    ! git -C "$clone" show-ref --verify --quiet refs/heads/topic \
+      || fail "$how: landed branch survived the prune"
+  done
+  pass "branches landed by merge commit, squash, and rebase are still pruned"
+}
+
+test_prune_leaves_worktree_and_checked_out_branches() {
+  local home clone out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" inuse)
+  git -C "$clone" branch -q other origin/topic
+  git -C "$clone" worktree add -q "$home/wt-inuse" topic
+  git -C "$clone" checkout -q other
+  # Landed, so only the in-use guards can be what keeps them.
+  land_on_main "$home" inuse squash
+  delete_remote_branch "$home" inuse topic
+  out=$(run_sync "$home" inuse)
+  git -C "$clone" show-ref --verify --quiet refs/heads/topic || fail "inuse: branch with a worktree was deleted"
+  git -C "$clone" show-ref --verify --quiet refs/heads/other || fail "inuse: checked-out branch was deleted"
+  assert_not_contains "$out" "pruned" "inuse: output claims a prune"
+  assert_not_contains "$out" "kept" "inuse: an in-use branch gained a new report"
+  pass "a branch with a worktree and the checked-out branch are left alone, silently"
+}
+
+test_prune_with_nothing_gone_prints_nothing_new() {
+  local home clone out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" quiet)
+  git -C "$clone" branch -q never-pushed topic
+  out=$(run_sync "$home" quiet)
+  [ "$out" = "quiet: already current" ] || fail "quiet: unexpected output with nothing to prune: $out"
+  pass "a sync with nothing to prune prints nothing new"
+}
+
+test_prune_keeps_everything_when_landing_cannot_be_checked() {
+  local home clone fakebin tip out
+  home=$(new_home)
+  clone=$(build_gone_branch "$home" oldgit)
+  tip=$(git -C "$clone" rev-parse topic)
+  land_on_main "$home" oldgit squash
+  delete_remote_branch "$home" oldgit topic
+  fakebin="$home/fb-oldgit"; mkdir -p "$fakebin"
+  cat > "$fakebin/git" <<'SH'
+#!/usr/bin/env bash
+for a in "$@"; do [ "$a" != merge-tree ] || exit 129; done
+exec "$REAL_GIT_FOR_TEST" "$@"
+SH
+  chmod +x "$fakebin/git"
+  out=$(REAL_GIT_FOR_TEST="$(command -v git)" PATH="$fakebin:$PATH" run_sync "$home" oldgit)
+  assert_branch_kept "$clone" "$out" oldgit topic "$tip"
+  assert_contains "$out" "Git 2.38" "oldgit: the unavailable proof was not named"
+  pass "a branch is kept, naming the reason, when Git cannot run the landing proof"
+}
+
 test_detached_clean_ancestor_recovers
 test_detached_unique_commit_is_stuck_untouched
 test_detached_clean_ancestor_with_diverged_local_default_is_stuck_untouched
@@ -943,3 +1131,12 @@ test_non_clone_dir_never_syncs_the_enclosing_repo
 test_non_clone_dir_named_directly_never_syncs_the_enclosing_repo
 test_symlinked_clone_still_syncs
 test_clone_root_named_by_another_spelling_still_syncs
+test_prune_keeps_stacked_pr_merged_into_feature_branch
+test_prune_keeps_branch_of_pr_closed_unmerged
+test_prune_keeps_branch_whose_remote_was_deleted_by_hand
+test_prune_keeps_branch_whose_worktree_was_removed_by_hand
+test_prune_keeps_landed_branch_with_later_local_commit
+test_prune_deletes_landed_branches
+test_prune_leaves_worktree_and_checked_out_branches
+test_prune_with_nothing_gone_prints_nothing_new
+test_prune_keeps_everything_when_landing_cannot_be_checked
