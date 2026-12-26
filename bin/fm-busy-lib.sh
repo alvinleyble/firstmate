@@ -14,7 +14,15 @@
 # Record file: state/<id>.busy-state - exactly one line, atomically replaced
 # by bin/fm-busy-event.sh (the only writer):
 #
-#   v1 gen=<token> seq=<uint> state=<busy|idle|unknown> source=<token> event=<token> ts=<epoch>
+#   v1 gen=<token> seq=<uint> state=<busy|idle|unknown> source=<token> event=<token> [boot=<token>] ts=<epoch>
+#
+# boot names the machine boot the event was written in (fm_busy_boot_id),
+# present wherever the host exposes one. A worker cannot survive a reboot, so a
+# busy record naming another boot is stale and reads unknown; an idle or
+# unknown record, or one naming no boot, keeps its own verdict. Boots are
+# compared by that identity and never by ts, because the boot time a host
+# reports moves with its clock (a WSL2 VM shifted it by two hours within one
+# boot), which would discard the record of a turn that is really open.
 #
 # Gen sidecar: state/<id>.busy-gen - one token minted when the task's busy
 # wiring is armed (fm-spawn, or a documented recovery re-arm). Every event
@@ -69,7 +77,7 @@
 #   fm-recovery      a documented recovery reset after relaunch
 # Classifier-only sources (never written into a record):
 #   endpoint-gone, herdr-native, rex-native, t3code-native, tern-native, grok-regex, rovo-regex, agy-regex, muse-session-log,
-#   cursor-transcript, missing, malformed, gen-mismatch, source-mismatch,
+#   cursor-transcript, missing, malformed, gen-mismatch, earlier-boot, source-mismatch,
 #   kimi-unverified, codex-unverified, capture-failed, no-target,
 #   launch-prompt, launch-auth
 #
@@ -222,6 +230,16 @@ fm_busy_codex_semantic_source() {
 
 fm_busy_record_path() {  # <state-dir> <id>
   printf '%s/%s.busy-state' "$1" "$2"
+}
+
+# fm_busy_boot_id: this machine's current boot identity as one record token, or
+# failure on a host that exposes none.
+fm_busy_boot_id() {
+  local boot=
+  { IFS= read -r boot < /proc/sys/kernel/random/boot_id; } 2>/dev/null \
+    || boot=$(sysctl -n kern.bootsessionuuid 2>/dev/null) || return 1
+  fm_busy_token_valid "$boot" || return 1
+  printf '%s' "$boot"
 }
 
 fm_busy_gen_path() {  # <state-dir> <id>
@@ -379,9 +397,10 @@ fm_busy_source_trusted() {  # <harness> <source>
 #   malformed    unparseable line, bad tokens, or a missing armed gen for an
 #                existing record
 #   gen-mismatch a record from a stale incarnation
+#   earlier-boot a busy record written before this machine last started
 fm_busy_record_read() {  # <state-dir> <id>
   local state=$1 id=$2 rec gen line extra ver f
-  local r_gen='' r_seq='' r_state='' r_source='' r_event='' r_ts=''
+  local r_gen='' r_seq='' r_state='' r_source='' r_event='' r_boot='' r_ts='' boot
   rec=$(fm_busy_record_path "$state" "$id")
   if [ ! -f "$rec" ]; then
     printf 'missing'
@@ -410,6 +429,10 @@ fm_busy_record_read() {  # <state-dir> <id>
       state=*) r_state=${f#state=} ;;
       source=*) r_source=${f#source=} ;;
       event=*) r_event=${f#event=} ;;
+      boot=*)
+        r_boot=${f#boot=}
+        fm_busy_token_valid "$r_boot" || { printf 'malformed'; return 1; }
+        ;;
       ts=*) r_ts=${f#ts=} ;;
       *) printf 'malformed'; return 1 ;;
     esac
@@ -422,6 +445,10 @@ fm_busy_record_read() {  # <state-dir> <id>
   case "$r_state" in busy|idle|unknown) : ;; *) printf 'malformed'; return 1 ;; esac
   if [ "$r_gen" != "$gen" ]; then
     printf 'gen-mismatch'
+    return 1
+  fi
+  if [ "$r_state" = busy ] && [ -n "$r_boot" ] && boot=$(fm_busy_boot_id) && [ "$r_boot" != "$boot" ]; then
+    printf 'earlier-boot'
     return 1
   fi
   printf '%s %s %s %s' "$r_state" "$r_source" "$r_event" "$r_seq"
@@ -1216,7 +1243,7 @@ fm_busy_classify() {  # <backend> <target> <harness> <id> <state-dir> [tail40] [
     return 0
   fi
   case "$out" in
-    malformed|gen-mismatch)
+    malformed|gen-mismatch|earlier-boot)
       printf 'unknown %s' "$out"
       return 0
       ;;

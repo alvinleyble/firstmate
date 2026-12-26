@@ -1971,7 +1971,88 @@ test_closed_exit_picker_drops_saved_dialog_name() {
   pass "a closed picker drops the saved dialog name, and the stale stays ordinary"
 }
 
+# --- a stopped Claude worker whose background shells outlive its turn ---------
+# Claude's Stop hook closes the turn while a background shell keeps running, and
+# the pane then shows a shell count for as long as that program lives. Drives
+# the real current-state reader behind the watcher: only the turn record may say
+# busy, so neither the shell count nor a record left by an earlier boot may keep
+# a stopped worker absorbed, while a turn that is really open still does.
+background_shell_round() {  # <name> <record-event: stop|open|earlier-boot> <surface|absorb> [status-line]
+  local name=$1 event=$2 want=$3 status=${4:-'working: restarting the emulator'}
+  local dir state fakebin out capture_file window key sig pid gen text
+  dir=$(make_case "$name"); state="$dir/state"; fakebin="$dir/fakebin"
+  out="$dir/watch.out"; capture_file="$dir/pane.txt"; window="test:fm-shells"
+  BACKGROUND_SHELL_STATE=
+  fm_git_init_commit "$dir/wt"
+  printf '#!/bin/sh\nexit 0\n' > "$fakebin/no-mistakes"
+  mv "$fakebin/tmux" "$fakebin/tmux.real"
+  cat > "$fakebin/tmux" <<'SH'
+#!/usr/bin/env bash
+[ "${1:-}" != display-message ] || { printf '%%1\n'; exit 0; }
+exec "$(dirname "$0")/tmux.real" "$@"
+SH
+  chmod +x "$fakebin/no-mistakes" "$fakebin/tmux"
+  text='  bypass permissions on · 2 shells · ↓ to manage'
+  printf '%s' "$text" > "$capture_file"
+  printf 'window=%s\nkind=ship\nharness=claude\nbackend=tmux\nworktree=%s\n' "$window" "$dir/wt" > "$state/shells.meta"
+  printf '%s\n' "$status" > "$state/shells.status"
+  sig=$(seen_sig "$state/shells.status"); printf '%s' "$sig" > "$state/.seen-shells_status"
+  gen=$("$ROOT/bin/fm-busy-event.sh" arm "$state" shells)
+  "$ROOT/bin/fm-busy-event.sh" apply "$state" shells busy --gen "$gen" \
+    --source claude-hook --event user-prompt-submit
+  case "$event" in
+    stop) "$ROOT/bin/fm-busy-event.sh" apply "$state" shells idle --gen "$gen" --source claude-hook --event stop ;;
+    earlier-boot)
+      printf 'v1 gen=%s seq=2 state=busy source=claude-hook event=user-prompt-submit boot=earlier-boot ts=%s\n' \
+        "$gen" "$(date +%s)" > "$state/shells.busy-state"
+      ;;
+  esac
+  key=$(watch_window_key "$window")
+  printf '%s' "$(hash_text "$text")" > "$state/.hash-$key"
+  printf '1\n' > "$state/.count-$key"
+  BACKGROUND_SHELL_STATE=$(PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
+    FM_HOME="$dir" FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-crew-state.sh" shells)
+
+  PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
+    FM_HOME="$dir" FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$ROOT/bin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
+  pid=$!
+  if [ "$want" = absorb ]; then
+    if ! wait_poll_cycle "$state" "$pid"; then
+      reap "$pid"; fail "[$name] the watcher surfaced a worker that is still in its turn: $(cat "$out")"
+    fi
+    reap "$pid"
+    [ ! -s "$out" ] || fail "[$name] an open turn printed a wake reason: $(cat "$out")"
+    return
+  fi
+  wait_for_exit "$pid" 100 || fail "[$name] the watcher left a stopped worker absorbed (state read: $BACKGROUND_SHELL_STATE)"
+  grep -Fx "stale: $window" "$out" >/dev/null || fail "[$name] a stopped worker was not surfaced at once: $(cat "$out")"
+}
+
+test_background_shells_never_keep_a_stopped_worker_busy() {
+  background_shell_round shells-turn-ended stop surface
+  assert_not_contains "$BACKGROUND_SHELL_STATE" "source: pane" "a finished turn with shells still running read as a busy pane"
+  background_shell_round shells-declared-wait stop surface 'paused [wait=job]: the emulator is settling; resume when it answers'
+  assert_contains "$BACKGROUND_SHELL_STATE" "state: paused" "a declared wait with shells still running lost its declaration"
+  background_shell_round shells-open-turn open absorb
+  assert_contains "$BACKGROUND_SHELL_STATE" "state: working · source: pane" "an open turn with background shells must read working"
+  pass "a finished turn surfaces whatever background shells remain, and an open turn beside them stays working"
+}
+
+test_busy_record_from_an_earlier_boot_never_absorbs_a_dead_worker() {
+  if ! bash -c '. "$1" && fm_busy_boot_id >/dev/null' _ "$ROOT/bin/fm-busy-lib.sh"; then
+    pass "earlier-boot watcher case skipped: this host exposes no boot identity"
+    return
+  fi
+  background_shell_round shells-earlier-boot earlier-boot surface
+  assert_contains "$BACKGROUND_SHELL_STATE" "state: unknown · source: pane · harness state unavailable (unknown earlier-boot)" \
+    "a busy record left by an earlier boot must read unknown and say why"
+  pass "a busy record left by an earlier boot surfaces its dead worker at once"
+}
+
 fm_test_run \
+  test_background_shells_never_keep_a_stopped_worker_busy \
+  test_busy_record_from_an_earlier_boot_never_absorbs_a_dead_worker \
   test_term_stops_a_watcher_blocked_inside_a_poll \
   test_term_stops_a_watcher_whose_cleanup_marker_lock_is_held \
   test_cleanup_marker_lock_bound_is_decimal_with_zero_default \
